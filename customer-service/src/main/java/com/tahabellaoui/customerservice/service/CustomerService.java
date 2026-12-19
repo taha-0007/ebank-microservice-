@@ -32,6 +32,7 @@ public class CustomerService {
     @McpTool(description = "Save a new customer")
     public Customer saveCustomer(
             @McpToolParam(description = "The Customer to save (name, email)") Customer customer) {
+
         return customerRepository.save(customer);
     }
 }
