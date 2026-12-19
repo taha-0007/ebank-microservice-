@@ -1,0 +1,41 @@
+package com.tahabellaoui.creditservice.controllers;
+
+import com.tahabellaoui.creditservice.dto.CreditDashboard;
+import com.tahabellaoui.creditservice.dto.DecisionRequest;
+import com.tahabellaoui.creditservice.entities.CreditApplication;
+import com.tahabellaoui.creditservice.services.CreditApplicationService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/advisor")
+public class AdvisorRestController {
+
+    private final CreditApplicationService creditApplicationService;
+
+    public AdvisorRestController(CreditApplicationService creditApplicationService) {
+        this.creditApplicationService = creditApplicationService;
+    }
+
+    @GetMapping("/applications")
+    public List<CreditApplication> findAll() {
+        return creditApplicationService.findAll();
+    }
+
+    @PostMapping("/applications/{id}/decide")
+    public CreditApplication decide(@PathVariable Long id, @RequestBody DecisionRequest request) {
+        return creditApplicationService.decide(id, request.status(), request.rejectionReason(),
+                request.decidedBy());
+    }
+
+    @GetMapping("/dashboard")
+    public CreditDashboard dashboard() {
+        return creditApplicationService.dashboard();
+    }
+}
