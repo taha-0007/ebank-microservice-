@@ -34,6 +34,7 @@ public class SecurityConfig {
                                 "/v3/api-docs/**", "/h2-console/**").permitAll()
                         .requestMatchers("/api/advisor/**").hasRole("ADVISOR")
                         .requestMatchers("/api/credit-applications/**").hasRole("CLIENT")
+                        .requestMatchers("/api/telegram/**").hasRole("CLIENT")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthConverter)))

@@ -4,7 +4,9 @@ import com.tahabellaoui.creditservice.entities.CreditApplication;
 import com.tahabellaoui.creditservice.entities.CreditChannel;
 import com.tahabellaoui.creditservice.entities.CreditStatus;
 import com.tahabellaoui.creditservice.repositories.CreditApplicationRepository;
+import com.tahabellaoui.creditservice.repositories.TelegramBindCodeRepository;
 import com.tahabellaoui.creditservice.repositories.TelegramBindingRepository;
+import com.tahabellaoui.creditservice.services.CreditMcpTools;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,10 +39,17 @@ class CreditApplicationIntegrationTest {
     @Autowired
     private TelegramBindingRepository bindingRepository;
 
+    @Autowired
+    private TelegramBindCodeRepository bindCodeRepository;
+
+    @Autowired
+    private CreditMcpTools creditMcpTools;
+
     @BeforeEach
     void clearDemoData() {
         applicationRepository.deleteAll();
         bindingRepository.deleteAll();
+        bindCodeRepository.deleteAll();
     }
 
     @Test
@@ -82,6 +91,33 @@ class CreditApplicationIntegrationTest {
     void clientCannotAccessAdvisorEndpoints() throws Exception {
         mockMvc.perform(get("/api/advisor/dashboard")
                         .with(clientJwt("41")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void clientCanGenerateBindingCodeAndTelegramToolsBindAndSubmitForThatCustomer() throws Exception {
+        String response = mockMvc.perform(post("/api/telegram/bind-code")
+                        .with(clientJwt("41")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(matchesPattern("\\d{6}")))
+                .andExpect(jsonPath("$.expiresAt").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        String code = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(response).get("code").asText();
+
+        creditMcpTools.bindTelegramAccount(code, 7001L);
+        String reference = creditMcpTools.submitCreditApplication(
+                7001L, new BigDecimal("8000.00"), 18);
+
+        CreditApplication application = applicationRepository.findAll().get(0);
+        org.junit.jupiter.api.Assertions.assertEquals(reference, application.getReference());
+        org.junit.jupiter.api.Assertions.assertEquals(41L, application.getCustomerId());
+        org.junit.jupiter.api.Assertions.assertEquals(CreditChannel.TELEGRAM, application.getChannel());
+    }
+
+    @Test
+    void advisorCannotGenerateTelegramBindingCode() throws Exception {
+        mockMvc.perform(post("/api/telegram/bind-code").with(advisorJwt()))
                 .andExpect(status().isForbidden());
     }
 
