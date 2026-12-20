@@ -1,10 +1,14 @@
 package com.tahabellaoui.ebankservice.controller;
 
 import com.tahabellaoui.ebankservice.entities.BankAccount;
+import com.tahabellaoui.ebankservice.entities.BankOperation;
+import com.tahabellaoui.ebankservice.dto.CreateOperationRequest;
 import com.tahabellaoui.ebankservice.services.EbankService;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
-        import java.util.List;
+import java.util.List;
 
 @RestController
 public class EbankRestController {
@@ -33,5 +37,15 @@ public class EbankRestController {
     public BankAccount save(@RequestBody BankAccount bankAccount) {
         // J'ai ajouté "return" ici, car la méthode du service renvoie le compte sauvegardé
         return ebankService.save(bankAccount);
+    }
+
+    @PostMapping("/accounts/{accountId}/operations")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BankOperation recordOperation(@PathVariable String accountId,
+                                         @RequestBody CreateOperationRequest request) {
+        if (request == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
+        }
+        return ebankService.recordOperation(accountId, request.type(), request.amount());
     }
 }
