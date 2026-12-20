@@ -1,5 +1,8 @@
 package com.tahabellaoui.creditservice;
 
+import com.tahabellaoui.creditservice.entities.CreditApplication;
+import com.tahabellaoui.creditservice.entities.CreditChannel;
+import com.tahabellaoui.creditservice.entities.CreditStatus;
 import com.tahabellaoui.creditservice.repositories.CreditApplicationRepository;
 import com.tahabellaoui.creditservice.repositories.TelegramBindingRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -8,9 +11,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -36,9 +44,15 @@ class CreditApplicationIntegrationTest {
     }
 
     @Test
-    void customerCanCreateAndReadOwnApplicationButNotAnotherCustomersApplication() throws Exception {
+    void unauthenticatedRequestIsUnauthorized() throws Exception {
+        mockMvc.perform(get("/api/credit-applications/my"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void clientCanCreateAndReadOwnApplicationButNotAnotherCustomersApplication() throws Exception {
         mockMvc.perform(post("/api/credit-applications")
-                        .header("X-Customer-Id", 41)
+                        .with(clientJwt("41"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -54,33 +68,64 @@ class CreditApplicationIntegrationTest {
         Long applicationId = applicationRepository.findAll().get(0).getId();
 
         mockMvc.perform(get("/api/credit-applications/my")
-                        .header("X-Customer-Id", 41))
+                        .with(clientJwt("41")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(applicationId));
 
         mockMvc.perform(get("/api/credit-applications/{id}", applicationId)
-                        .header("X-Customer-Id", 42))
+                        .with(clientJwt("42")))
                 .andExpect(status().isForbidden());
+    }
 
+    @Test
+    void clientCannotAccessAdvisorEndpoints() throws Exception {
+        mockMvc.perform(get("/api/advisor/dashboard")
+                        .with(clientJwt("41")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void advisorCanDecideApplicationsAndAccessDashboard() throws Exception {
+        CreditApplication pendingApplication = new CreditApplication();
+        pendingApplication.setReference("CR-2026-TEST");
+        pendingApplication.setCustomerId(41L);
+        pendingApplication.setAmount(new BigDecimal("12500.00"));
+        pendingApplication.setDurationMonths(36);
+        pendingApplication.setStatus(CreditStatus.PENDING);
+        pendingApplication.setChannel(CreditChannel.ANGULAR);
+        pendingApplication.setCreatedAt(LocalDateTime.now());
+        Long applicationId = applicationRepository.save(pendingApplication).getId();
         mockMvc.perform(post("/api/advisor/applications/{id}/decide", applicationId)
+                        .with(advisorJwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "status": "ACCEPTED",
-                                  "decidedBy": "advisor-7"
+                                  "status": "ACCEPTED"
                                 }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACCEPTED"))
-                .andExpect(jsonPath("$.decidedBy").value("advisor-7"))
+                .andExpect(jsonPath("$.decidedBy").value("advisor1"))
                 .andExpect(jsonPath("$.decidedAt").isNotEmpty());
 
-        mockMvc.perform(get("/api/advisor/dashboard"))
+        mockMvc.perform(get("/api/advisor/dashboard").with(advisorJwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pending").value(0))
                 .andExpect(jsonPath("$.accepted").value(1))
                 .andExpect(jsonPath("$.rejected").value(0))
                 .andExpect(jsonPath("$.avgDecisionHours").isNumber());
+    }
+
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor clientJwt(String customerId) {
+        return jwt()
+                .jwt(token -> token.claim("customerId", customerId))
+                .authorities(new SimpleGrantedAuthority("ROLE_CLIENT"));
+    }
+
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor advisorJwt() {
+        return jwt()
+                .jwt(token -> token.claim("preferred_username", "advisor1"))
+                .authorities(new SimpleGrantedAuthority("ROLE_ADVISOR"));
     }
 }

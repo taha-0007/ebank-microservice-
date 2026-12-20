@@ -4,13 +4,14 @@ import com.tahabellaoui.creditservice.dto.CreateCreditApplicationRequest;
 import com.tahabellaoui.creditservice.entities.CreditApplication;
 import com.tahabellaoui.creditservice.entities.CreditChannel;
 import com.tahabellaoui.creditservice.services.CreditApplicationService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -30,23 +31,35 @@ public class CreditRestController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CreditApplication create(
-            @RequestHeader("X-Customer-Id") Long customerId,
+            @AuthenticationPrincipal Jwt jwt,
             @RequestBody CreateCreditApplicationRequest request) {
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
         }
-        return creditApplicationService.create(customerId, request.amount(), request.durationMonths(),
+        return creditApplicationService.create(customerId(jwt), request.amount(), request.durationMonths(),
                 CreditChannel.ANGULAR);
     }
 
     @GetMapping("/my")
-    public List<CreditApplication> findMy(@RequestHeader("X-Customer-Id") Long customerId) {
-        return creditApplicationService.findMy(customerId);
+    public List<CreditApplication> findMy(@AuthenticationPrincipal Jwt jwt) {
+        return creditApplicationService.findMy(customerId(jwt));
     }
 
     @GetMapping("/{id}")
-    public CreditApplication findById(@PathVariable Long id,
-                                      @RequestHeader("X-Customer-Id") Long customerId) {
-        return creditApplicationService.findById(id, customerId);
+    public CreditApplication findById(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return creditApplicationService.findById(id, customerId(jwt));
+    }
+
+    private Long customerId(Jwt jwt) {
+        String customerId = jwt.getClaimAsString("customerId");
+        if (customerId == null || customerId.isBlank()) {
+            customerId = jwt.getSubject();
+        }
+        try {
+            return Long.valueOf(customerId);
+        } catch (NumberFormatException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "JWT customerId (or subject fallback) must be a numeric customer id");
+        }
     }
 }

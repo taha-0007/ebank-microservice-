@@ -1,0 +1,99 @@
+{
+  "realm": "ebank",
+  "enabled": true,
+  "sslRequired": "none",
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      { "name": "CLIENT" },
+      { "name": "ADVISOR" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "angular-app",
+      "name": "Angular application",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["+"],
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "customerId",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "customerId",
+            "claim.name": "customerId",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "client1",
+      "enabled": true,
+      "email": "client1@ebank.local",
+      "emailVerified": true,
+      "firstName": "Client",
+      "lastName": "One",
+      "requiredActions": [],
+      "emailVerified": true,
+      "email": "client1@ebank.local",
+      "firstName": "Client",
+      "lastName": "One",
+      "requiredActions": [],
+      "attributes": { "customerId": ["1"] },
+      "credentials": [
+        { "type": "password", "value": "client1", "temporary": false }
+      ],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "username": "client2",
+      "enabled": true,
+      "email": "client2@ebank.local",
+      "emailVerified": true,
+      "firstName": "Client",
+      "lastName": "Two",
+      "requiredActions": [],
+      "emailVerified": true,
+      "email": "client2@ebank.local",
+      "firstName": "Client",
+      "lastName": "Two",
+      "requiredActions": [],
+      "attributes": { "customerId": ["2"] },
+      "credentials": [
+        { "type": "password", "value": "client2", "temporary": false }
+      ],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "username": "advisor1",
+      "enabled": true,
+      "email": "advisor1@ebank.local",
+      "emailVerified": true,
+      "firstName": "Advisor",
+      "lastName": "One",
+      "requiredActions": [],
+      "emailVerified": true,
+      "email": "advisor1@ebank.local",
+      "firstName": "Advisor",
+      "lastName": "One",
+      "requiredActions": [],
+      "credentials": [
+        { "type": "password", "value": "advisor1", "temporary": false }
+      ],
+      "realmRoles": ["ADVISOR"]
+    }
+  ]
+}

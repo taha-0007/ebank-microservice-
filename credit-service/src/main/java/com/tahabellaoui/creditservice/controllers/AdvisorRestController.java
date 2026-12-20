@@ -4,6 +4,9 @@ import com.tahabellaoui.creditservice.dto.CreditDashboard;
 import com.tahabellaoui.creditservice.dto.DecisionRequest;
 import com.tahabellaoui.creditservice.entities.CreditApplication;
 import com.tahabellaoui.creditservice.services.CreditApplicationService;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,6 +18,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/advisor")
+@PreAuthorize("hasRole('ADVISOR')")
 public class AdvisorRestController {
 
     private final CreditApplicationService creditApplicationService;
@@ -29,9 +33,10 @@ public class AdvisorRestController {
     }
 
     @PostMapping("/applications/{id}/decide")
-    public CreditApplication decide(@PathVariable Long id, @RequestBody DecisionRequest request) {
+    public CreditApplication decide(@PathVariable Long id, @RequestBody DecisionRequest request,
+                                    @AuthenticationPrincipal Jwt jwt) {
         return creditApplicationService.decide(id, request.status(), request.rejectionReason(),
-                request.decidedBy());
+                jwt.getClaimAsString("preferred_username"));
     }
 
     @GetMapping("/dashboard")
