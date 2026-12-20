@@ -33,7 +33,12 @@ export class AnalyticsComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((response) => {
-        this.stats.set(response);
+        const activeAccounts = response
+          .filter((account) => account.operationCount >= 1)
+          .sort((left, right) =>
+            right.operationCount - left.operationCount || right.totalCredit - left.totalCredit,
+          );
+        this.stats.set(activeAccounts);
         this.hasLoadedStats.set(true);
         this.errorMessage.set('');
       });

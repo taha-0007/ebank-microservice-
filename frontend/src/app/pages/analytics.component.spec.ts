@@ -12,6 +12,18 @@ const firstAccount: AccountStats = {
   totalCredit: 50,
   lastUpdated: '2026-12-20T20:00:00',
 };
+const secondAccount: AccountStats = {
+  ...firstAccount,
+  accountId: 'account-2',
+  operationCount: 5,
+  totalCredit: 40,
+};
+const thirdAccount: AccountStats = {
+  ...firstAccount,
+  accountId: 'account-3',
+  operationCount: 5,
+  totalCredit: 70,
+};
 
 describe('AnalyticsComponent', () => {
   afterEach(() => {
@@ -21,7 +33,11 @@ describe('AnalyticsComponent', () => {
   it('renders the raw stats array and refreshes it every five seconds', fakeAsync(() => {
     let requestCount = 0;
     const getStats = jasmine.createSpy('getStats').and.callFake(() =>
-      of([requestCount++ === 0 ? firstAccount : { ...firstAccount, accountId: 'account-2' }]),
+      of(
+        requestCount++ === 0
+          ? [firstAccount, secondAccount, thirdAccount]
+          : [{ ...firstAccount, accountId: 'account-4', operationCount: 8 }],
+      ),
     );
     TestBed.configureTestingModule({
       imports: [AnalyticsComponent],
@@ -33,14 +49,22 @@ describe('AnalyticsComponent', () => {
     tick(0);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('account-1');
+    expect(fixture.nativeElement.textContent).toContain('Compte le plus actif : account-3 (5 opérations)');
+    const table = fixture.nativeElement as HTMLElement;
+    const initialRows = Array.from(table.querySelectorAll('tbody tr'));
+    expect(initialRows.map((row) => row.textContent)).toEqual([
+      jasmine.stringMatching(/account-3/),
+      jasmine.stringMatching(/account-2/),
+      jasmine.stringMatching(/account-1/),
+    ]);
+    expect(initialRows[0].textContent).toContain('Top');
     expect(fixture.nativeElement.textContent).toContain('2');
     expect(fixture.nativeElement.textContent).toContain('10');
     expect(fixture.nativeElement.textContent).toContain('50');
 
     tick(5000);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('account-2');
+    expect(fixture.nativeElement.textContent).toContain('Compte le plus actif : account-4 (8 opérations)');
     expect(getStats).toHaveBeenCalledTimes(2);
     fixture.destroy();
     discardPeriodicTasks();
