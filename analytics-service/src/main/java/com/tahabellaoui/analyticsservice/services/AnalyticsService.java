@@ -26,37 +26,52 @@ public class AnalyticsService {
     }
 
     public List<AccountStats> getAllStats() {
-        ReadOnlyKeyValueStore<String, AccountStats> store = statsStore();
+        KafkaStreams kafkaStreams = runningKafkaStreams();
+        if (kafkaStreams == null) {
+            return List.of();
+        }
+
         List<AccountStats> stats = new ArrayList<>();
-        try (KeyValueIterator<String, AccountStats> iterator = store.all()) {
+        try (KeyValueIterator<String, AccountStats> iterator = statsStore(kafkaStreams).all()) {
             while (iterator.hasNext()) {
                 stats.add(iterator.next().value);
             }
+        } catch (InvalidStateStoreException | IllegalStateException exception) {
+            return List.of();
         }
         return stats;
     }
 
     public AccountStats getStats(String accountId) {
-        AccountStats stats = statsStore().get(accountId);
+        KafkaStreams kafkaStreams = runningKafkaStreams();
+        if (kafkaStreams == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Kafka Streams is not running yet");
+        }
+
+        AccountStats stats;
+        try {
+            stats = statsStore(kafkaStreams).get(accountId);
+        } catch (InvalidStateStoreException | IllegalStateException exception) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Kafka Streams state store is not ready yet", exception);
+        }
         if (stats == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No statistics for account " + accountId);
         }
         return stats;
     }
 
-    private ReadOnlyKeyValueStore<String, AccountStats> statsStore() {
+    private KafkaStreams runningKafkaStreams() {
         KafkaStreams kafkaStreams = streamsBuilderFactoryBean.getKafkaStreams();
-        if (kafkaStreams == null) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Kafka Streams is not running yet");
-        }
-        try {
-            return kafkaStreams.store(StoreQueryParameters.fromNameAndType(
-                    KafkaStreamsConfig.ACCOUNT_STATS_STORE,
-                    QueryableStoreTypes.keyValueStore()));
-        } catch (InvalidStateStoreException exception) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Kafka Streams state store is not ready yet", exception);
-        }
+        return kafkaStreams != null && kafkaStreams.state() == KafkaStreams.State.RUNNING
+                ? kafkaStreams
+                : null;
+    }
+
+    private ReadOnlyKeyValueStore<String, AccountStats> statsStore(KafkaStreams kafkaStreams) {
+        return kafkaStreams.store(StoreQueryParameters.fromNameAndType(
+                KafkaStreamsConfig.ACCOUNT_STATS_STORE,
+                QueryableStoreTypes.keyValueStore()));
     }
 }

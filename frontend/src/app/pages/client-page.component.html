@@ -1,0 +1,90 @@
+<section class="shell">
+  <p class="eyebrow">Espace client</p>
+  <h1>Vos projets, notre accompagnement</h1>
+  <p class="muted">Effectuez une demande de crédit et suivez son avancement.</p>
+
+  <section class="panel" aria-labelledby="new-application-title">
+    <h2 id="new-application-title">Nouvelle demande de crédit</h2>
+    <form [formGroup]="applicationForm" (ngSubmit)="submitApplication()">
+      <div class="form-grid">
+        <label>
+          Montant demandé
+          <input type="number" min="1" step="0.01" formControlName="amount" />
+        </label>
+        <label>
+          Durée (mois)
+          <input type="number" min="1" max="360" formControlName="durationMonths" />
+        </label>
+      </div>
+      <div class="button-row">
+        <button class="button" type="submit" [disabled]="applicationForm.invalid || submittingApplication">
+          {{ submittingApplication ? 'Envoi en cours…' : 'Confirmer la demande' }}
+        </button>
+      </div>
+    </form>
+
+    @if (createdApplication) {
+      <div class="notice" role="status">
+        Demande enregistrée — référence <strong>{{ createdApplication.reference }}</strong>,
+        statut <span class="badge pending">PENDING</span>.
+      </div>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="telegram-title">
+    <h2 id="telegram-title">Associer Telegram</h2>
+    <p class="muted">Recevez et suivez vos demandes depuis le bot Telegram E-Bank.</p>
+    <button class="button secondary" type="button" [disabled]="loadingCode" (click)="requestBindCode()">
+      {{ loadingCode ? 'Génération…' : 'Générer un code de liaison' }}
+    </button>
+    @if (bindCode) {
+      <div class="notice" role="status">
+        <strong class="bind-code">{{ bindCode.code }}</strong>
+        <p>Dans Telegram, envoyez <code>/bind {{ bindCode.code }}</code> au bot E-Bank.</p>
+        <small>Valable jusqu’au {{ bindCode.expiresAt | date: 'short' }}.</small>
+      </div>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="applications-title">
+    <h2 id="applications-title">Mes demandes</h2>
+    @if (loadingApplications) {
+      <p class="muted">Chargement des demandes…</p>
+    } @else if (applications.length === 0) {
+      <p class="empty">Vous n’avez pas encore de demande de crédit.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Référence</th>
+              <th>Montant</th>
+              <th>Durée</th>
+              <th>Statut</th>
+              <th>Motif de refus</th>
+              <th>Canal</th>
+              <th>Déposée le</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (application of applications; track application.id) {
+              <tr>
+                <td><strong>{{ application.reference }}</strong></td>
+                <td>{{ application.amount | currency: 'EUR' }}</td>
+                <td>{{ application.durationMonths }} mois</td>
+                <td><span class="badge" [class]="statusClass(application.status)">{{ application.status }}</span></td>
+                <td>{{ application.rejectionReason || '—' }}</td>
+                <td>{{ application.channel }}</td>
+                <td>{{ application.createdAt | date: 'short' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (errorMessage) {
+    <p class="error" role="alert">{{ errorMessage }}</p>
+  }
+</section>

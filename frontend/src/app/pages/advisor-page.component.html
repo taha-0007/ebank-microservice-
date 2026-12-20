@@ -1,0 +1,77 @@
+<section class="shell">
+  <p class="eyebrow">Espace conseiller</p>
+  <h1>Vue d’ensemble des demandes</h1>
+  <p class="muted">Suivez l’activité et traitez les demandes de crédit des clients.</p>
+
+  <form class="panel period-filters" [formGroup]="periodForm" (ngSubmit)="applyPeriod()">
+    <label>
+      Déposées depuis
+      <input type="date" formControlName="from" />
+    </label>
+    <label>
+      Déposées jusqu’au
+      <input type="date" formControlName="to" />
+    </label>
+    <button class="button" type="submit">Appliquer la période</button>
+  </form>
+
+  @if (dashboard; as summary) {
+    <div class="stats">
+      <article class="stat-card"><span>En attente</span><strong>{{ summary.pending }}</strong></article>
+      <article class="stat-card"><span>Acceptées</span><strong>{{ summary.accepted }}</strong></article>
+      <article class="stat-card"><span>Refusées</span><strong>{{ summary.rejected }}</strong></article>
+      <article class="stat-card"><span>Délai moyen de décision</span><strong>{{ summary.avgDecisionHours | number: '1.1-1' }} h</strong></article>
+    </div>
+  }
+
+  <section class="panel" aria-labelledby="decisions-title">
+    <h2 id="decisions-title">Demandes de crédit</h2>
+    @if (loadingApplications) {
+      <p class="muted">Chargement des demandes…</p>
+    } @else if (applications.length === 0) {
+      <p class="empty">Aucune demande à afficher.</p>
+    } @else {
+      <div class="card-list">
+        @for (application of applications; track application.id) {
+          <article class="application-card">
+            <header>
+              <div>
+                <h3>{{ application.reference }}</h3>
+                <p class="muted">
+                  Client #{{ application.customerId }} · {{ application.createdAt | date: 'medium' }}
+                </p>
+              </div>
+              <span class="badge" [class]="statusClass(application.status)">{{ application.status }}</span>
+            </header>
+            <p><strong>{{ application.amount | currency: 'EUR' }}</strong> sur {{ application.durationMonths }} mois · canal {{ application.channel }}</p>
+            @if (application.rejectionReason) {
+              <p>Motif : {{ application.rejectionReason }}</p>
+            }
+            @if (application.status === 'PENDING') {
+              <div class="decision">
+                <label>
+                  Motif de refus (obligatoire pour refuser)
+                  <textarea
+                    [value]="rejectionReasons[application.id] || ''"
+                    (input)="setRejectionReason(application.id, $event)"
+                    [attr.aria-label]="'Motif de refus pour ' + application.reference"
+                  ></textarea>
+                </label>
+                <div class="button-row">
+                  <button class="button" type="button" (click)="decide(application, 'ACCEPTED')">Accepter</button>
+                  <button class="button danger" type="button" (click)="decide(application, 'REJECTED')">Refuser</button>
+                </div>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <app-analytics />
+
+  @if (errorMessage) {
+    <p class="error" role="alert">{{ errorMessage }}</p>
+  }
+</section>

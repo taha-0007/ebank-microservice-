@@ -1,0 +1,19 @@
+<header class="topbar">
+  <a class="brand" routerLink="/">E<span>.</span>BANK</a>
+  <nav aria-label="Navigation principale">
+    @if (isClient) {
+      <a routerLink="/client" routerLinkActive="active">Espace client</a>
+    }
+    @if (isAdvisor) {
+      <a routerLink="/advisor" routerLinkActive="active">Espace conseiller</a>
+    }
+  </nav>
+  <div class="user-menu">
+    <span>Bonjour, <strong>{{ username }}</strong></span>
+    <button class="button secondary" type="button" (click)="logout()">Déconnexion</button>
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>

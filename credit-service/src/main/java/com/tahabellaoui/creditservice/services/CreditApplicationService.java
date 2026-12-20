@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -105,8 +106,17 @@ public class CreditApplicationService {
     }
 
     @Transactional(readOnly = true)
-    public CreditDashboard dashboard() {
-        List<CreditApplication> applications = repository.findAll();
+    public CreditDashboard dashboard(LocalDate from, LocalDate to) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "'from' must be on or before 'to'");
+        }
+
+        List<CreditApplication> applications = repository.findAll().stream()
+                .filter(application -> from == null
+                        || !application.getCreatedAt().toLocalDate().isBefore(from))
+                .filter(application -> to == null
+                        || !application.getCreatedAt().toLocalDate().isAfter(to))
+                .toList();
         long pending = applications.stream().filter(a -> a.getStatus() == CreditStatus.PENDING).count();
         long accepted = applications.stream().filter(a -> a.getStatus() == CreditStatus.ACCEPTED).count();
         long rejected = applications.stream().filter(a -> a.getStatus() == CreditStatus.REJECTED).count();

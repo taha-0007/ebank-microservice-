@@ -1,0 +1,10 @@
+:host { display: block; min-height: 100vh; }
+.topbar { display: flex; align-items: center; gap: 32px; min-height: 74px; padding: 0 max(24px, calc((100vw - 1180px) / 2)); background: #fff; border-bottom: 1px solid #e4eaf1; }
+.brand { color: #173c60; font: 800 1.15rem 'Manrope', sans-serif; letter-spacing: .04em; text-decoration: none; }
+.brand span { color: #1584bb; }
+nav { display: flex; align-items: center; gap: 8px; flex: 1; }
+nav a { padding: 10px 12px; color: #55708b; border-radius: 7px; text-decoration: none; font-weight: 600; }
+nav a:hover, nav a.active { color: #12669e; background: #eef7fc; }
+.user-menu { display: flex; align-items: center; gap: 14px; color: #516982; font-size: .9rem; }
+.user-menu strong { color: #183653; }
+@media (max-width: 700px) { .topbar { flex-wrap: wrap; gap: 10px; padding: 14px 16px; } nav { order: 3; flex-basis: 100%; } .user-menu { margin-left: auto; } }

@@ -17,6 +17,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.hamcrest.Matchers.matchesPattern;
@@ -151,6 +152,39 @@ class CreditApplicationIntegrationTest {
                 .andExpect(jsonPath("$.accepted").value(1))
                 .andExpect(jsonPath("$.rejected").value(0))
                 .andExpect(jsonPath("$.avgDecisionHours").isNumber());
+    }
+
+    @Test
+    void advisorDashboardFiltersApplicationsByInclusiveCreationDateRange() throws Exception {
+        CreditApplication inRange = new CreditApplication();
+        inRange.setReference("CR-2026-RANG");
+        inRange.setCustomerId(41L);
+        inRange.setAmount(new BigDecimal("1000.00"));
+        inRange.setDurationMonths(12);
+        inRange.setStatus(CreditStatus.PENDING);
+        inRange.setChannel(CreditChannel.ANGULAR);
+        inRange.setCreatedAt(LocalDateTime.of(2026, 3, 10, 12, 0));
+        applicationRepository.save(inRange);
+
+        CreditApplication outsideRange = new CreditApplication();
+        outsideRange.setReference("CR-2026-OUTR");
+        outsideRange.setCustomerId(42L);
+        outsideRange.setAmount(new BigDecimal("2000.00"));
+        outsideRange.setDurationMonths(24);
+        outsideRange.setStatus(CreditStatus.ACCEPTED);
+        outsideRange.setChannel(CreditChannel.TELEGRAM);
+        outsideRange.setCreatedAt(LocalDateTime.of(2026, 3, 11, 12, 0));
+        outsideRange.setDecidedAt(LocalDateTime.of(2026, 3, 12, 12, 0));
+        applicationRepository.save(outsideRange);
+
+        mockMvc.perform(get("/api/advisor/dashboard")
+                        .param("from", LocalDate.of(2026, 3, 10).toString())
+                        .param("to", LocalDate.of(2026, 3, 10).toString())
+                        .with(advisorJwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pending").value(1))
+                .andExpect(jsonPath("$.accepted").value(0))
+                .andExpect(jsonPath("$.rejected").value(0));
     }
 
     private static org.springframework.test.web.servlet.request.RequestPostProcessor clientJwt(String customerId) {
