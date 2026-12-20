@@ -35,6 +35,10 @@ public class CreditMcpToolClient {
                 "durationMonths", durationMonths));
     }
 
+    public String getMyCreditApplications(Long telegramChatId) {
+        return callTool("getMyCreditApplications", Map.of("telegramChatId", telegramChatId));
+    }
+
     private String callTool(String requestedTool, Map<String, ?> arguments) {
         ToolCallback callback = findCallback(requestedTool);
         try {

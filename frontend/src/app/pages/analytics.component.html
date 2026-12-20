@@ -1,0 +1,36 @@
+<section class="panel" aria-labelledby="analytics-title">
+  <h2 id="analytics-title">Analytics des comptes</h2>
+  <p class="muted">Actualisation automatique toutes les 5 secondes.</p>
+  @if (errorMessage()) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+  } @else if (!hasLoadedStats()) {
+    <p class="muted" role="status">Chargement des statistiques…</p>
+  } @else if (stats().length === 0) {
+    <p class="empty">Aucune opération traitée pour le moment.</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Compte</th>
+            <th>Opérations</th>
+            <th>Total débit</th>
+            <th>Total crédit</th>
+            <th>Dernière mise à jour</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (account of stats(); track account.accountId) {
+            <tr>
+              <td><strong>{{ account.accountId }}</strong></td>
+              <td>{{ account.operationCount }}</td>
+              <td>{{ account.totalDebit | currency: 'EUR' }}</td>
+              <td>{{ account.totalCredit | currency: 'EUR' }}</td>
+              <td>{{ account.lastUpdated | date: 'short' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

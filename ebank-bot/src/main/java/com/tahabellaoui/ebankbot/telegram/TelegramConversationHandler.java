@@ -58,6 +58,14 @@ public class TelegramConversationHandler {
             }
         }
 
+        if (normalized.equals("/status") || containsStatusRequest(normalized)) {
+            try {
+                return creditMcpToolClient.getMyCreditApplications(chatId);
+            } catch (RuntimeException exception) {
+                return "Impossible de consulter vos demandes : " + safeMessage(exception);
+            }
+        }
+
         if (normalized.equals("/credit") || containsCreditRequest(normalized)) {
             session.reset();
             session.setState(TelegramConversationState.AWAITING_AMOUNT);
@@ -133,6 +141,12 @@ public class TelegramConversationHandler {
 
     private boolean containsCreditRequest(String normalized) {
         return normalized.contains("demande de credit");
+    }
+
+    private boolean containsStatusRequest(String normalized) {
+        return normalized.contains("mes demandes")
+                || normalized.contains("statut")
+                || normalized.contains("suivi");
     }
 
     private boolean isConfirmation(String normalized) {
